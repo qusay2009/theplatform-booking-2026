@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
   <!-- Decorative Brand Shapes -->
@@ -54,10 +54,10 @@
         </div>
         <div class="service-chip active" id="chipBooth" onclick="selectService('booth')">
           <div class="chip-left">
-            <div class="chip-icon-wrap">🩺</div>
+            <div class="chip-icon-wrap">💼</div>
             <div>
               <span class="chip-name">موعد زيارة الاستشارات</span>
-              <span class="chip-desc">حجز العيادات الخمس (15 دقيقة)</span>
+              <span class="chip-desc">حجز مواعيد الاستشارات (15 دقيقة)</span>
             </div>
           </div>
           <span class="chip-active-dot">متاح</span>
@@ -69,7 +69,7 @@
         <img src="logo.jpg" alt="" class="platform-info-logo">
         <h3>خدمة The Platform – المنصة</h3>
         <p>هذه الخدمة محفوظة بكامل إعداداتها ولم يتم حذفها أو تعديلها. مخصصة لفعاليات المنصة العامة.</p>
-        <button class="tp-btn tp-btn-primary" onclick="selectService('booth')">الانتقال لحجز العيادات ➜</button>
+        <button class="tp-btn tp-btn-primary" onclick="selectService('booth')">الانتقال لحجز الاستشارات ➜</button>
       </div>
 
       <!-- Desktop Clinics Calendars View -->
@@ -101,9 +101,9 @@
 
         <div class="admin-filters">
           <div class="filter-g">
-            <label>العيادة:</label>
+            <label>المستشار:</label>
             <select id="adminBoothFilter" onchange="renderAdminTable()">
-              <option value="all">جميع العيادات (الخمس)</option>
+              <option value="all">جميع المستشارين</option>
             </select>
           </div>
           <div class="filter-g">
@@ -118,7 +118,7 @@
             <thead>
               <tr>
                 <th>#</th>
-                <th>العيادة / المستشار</th>
+                <th>المستشار</th>
                 <th>الموعد (من وقت إلى وقت)</th>
                 <th>اسم الزائر</th>
                 <th>الهاتف</th>
@@ -145,7 +145,7 @@
       </div>
       <div class="modal-body">
         <div class="booking-summary">
-          <div class="bs-row"><span>العيادة / المستشار:</span><strong class="text-brand" id="summaryBoothName">-</strong></div>
+          <div class="bs-row"><span>المستشار:</span><strong class="text-brand" id="summaryBoothName">-</strong></div>
           <div class="bs-row"><span>التوقيت:</span><strong class="text-orange" id="summarySlotTime">-</strong></div>
           <div class="bs-row"><span>التاريخ والمدة:</span><strong>السبت 12/12/2026 (15 دقيقة)</strong></div>
         </div>
@@ -164,7 +164,7 @@
               <span class="in-icon">📱</span>
               <input type="tel" id="inputVisitorPhone" required placeholder="مثال: 0791234567" autocomplete="tel">
             </div>
-            <span class="field-hint">لا يُسمح بحجز موعد آخر في نفس التوقيت عند عيادة أخرى</span>
+            <span class="field-hint">لا يُسمح بحجز موعد آخر في نفس التوقيت عند مستشار آخر</span>
           </div>
           <div class="privacy-pill">🔒 بياناتك محفوظة ولا تظهر للزوار الآخرين — تظهر للإدارة فقط.</div>
           <div class="modal-btns">
@@ -214,11 +214,11 @@
     <div class="footer-inner">
       <div class="footer-bottom">
         <img src="logo.jpg" alt="" class="footer-logo">
-        <span>The Platform – المنصة | عيادات الاستشارات 12/12/2026 • عمّان</span>
+        <span>The Platform – المنصة | مواعيد الاستشارات 12/12/2026 • عمّان</span>
       </div>
     </div>
   </footer>
 
-  <script src="script.js"></script>
+  <script src="script.js?v=3"></script>
 </body>
 </html>

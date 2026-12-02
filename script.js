@@ -8,13 +8,13 @@
 const EXHIBITION_DATE = "12/12/2026";
 const ADMIN_PASSWORD = "Qwaesrdtf2000";
 
-// The 5 Consultation Clinics in exact order
+// The 5 Consultants in exact order
 const BOOTHS = [
-  { id: "c1", clinicLabel: "عيادة 1", name: "م. وسام مرعي",  icon: "👨‍💼", color: "#2980b9" },
-  { id: "c2", clinicLabel: "عيادة 2", name: "د. موسى صالح",  icon: "👨‍🏫", color: "#e67e22" },
-  { id: "c3", clinicLabel: "عيادة 3", name: "أ. خضر عباسي",  icon: "👨‍💻", color: "#c0392b" },
-  { id: "c4", clinicLabel: "عيادة 4", name: "م. احمد غباري", icon: "👨‍💼", color: "#27ae60" },
-  { id: "c5", clinicLabel: "عيادة 5", name: "أ. وائل عياد",   icon: "👨‍💼", color: "#8e44ad" }
+  { id: "c1", name: "م. وسام مرعي",  icon: "👨‍💼", color: "#2980b9" },
+  { id: "c2", name: "د. موسى صالح",  icon: "👨‍🏫", color: "#e67e22" },
+  { id: "c3", name: "أ. خضر عباسي",  icon: "👨‍💻", color: "#c0392b" },
+  { id: "c4", name: "م. احمد غباري", icon: "👨‍💼", color: "#27ae60" },
+  { id: "c5", name: "أ. وائل عياد",   icon: "👨‍💼", color: "#8e44ad" }
 ];
 
 // Exact 25 ordered time slots matching clinic-schedule-empty.pdf (breaks omitted from bookings)
@@ -126,7 +126,7 @@ function renderDesktopBooths() {
           <div class="booth-avatar" style="background:${booth.color}15;border-color:${booth.color}50;color:${booth.color}">${booth.icon}</div>
           <div class="booth-name-col">
             <h2>${booth.name}</h2>
-            <span class="booth-sub">${booth.clinicLabel} • 12/12/2026 – 15 دقيقة لكل استشارة</span>
+            <span class="booth-sub">12/12/2026 – 15 دقيقة لكل استشارة</span>
           </div>
         </div>
         <div class="booth-avail-pill" style="color:${booth.color};border-color:${booth.color}50;background:${booth.color}10">${avail} موعد متاح</div>
@@ -139,7 +139,7 @@ function renderDesktopBooths() {
             <span class="tz-pill">🕐 Asia/Amman</span>
           </div>
           <div class="slots-scroll"><div class="slots-grid">${slotsHTML}</div></div>
-          <div class="slots-tz-footer">مدة الاستشارة: 15 دقيقة • يُسمح بحجز عيادة واحدة في كل وقت</div>
+          <div class="slots-tz-footer">مدة الاستشارة: 15 دقيقة • يُسمح بحجز موعد واحد فقط في نفس الوقت</div>
         </div>
       </div>`;
     c.appendChild(card);
@@ -172,7 +172,7 @@ function renderMobileBooths() {
           ${isAct ? '<span class="m-check-badge">✓</span>' : ''}
         </div>
         <span class="m-consultant-name">${b.name}</span>
-        <span class="m-consultant-count">${b.clinicLabel} • ${bAvail} متاح</span>
+        <span class="m-consultant-count">${bAvail} متاح</span>
       </div>
     `;
   });
@@ -214,14 +214,14 @@ function renderMobileBooths() {
     <div class="mobile-app-header">
       <div class="m-app-label">
         <span class="m-pulse-dot"></span>
-        <span>اختر العيادة لتصفح مواعيد الاستشارة:</span>
+        <span>اختر المستشار لتصفح مواعيد الاستشارة:</span>
       </div>
     </div>
 
     <!-- Horizontal Stories Track -->
     ${avatarBarHTML}
 
-    <!-- Spotlight Card for Active Clinic -->
+    <!-- Spotlight Card for Active Consultant -->
     <div class="mobile-spotlight-card">
       
       <!-- Top Banner -->
@@ -232,7 +232,7 @@ function renderMobileBooths() {
           </div>
           <div class="m-banner-titles">
             <h2>${currentBooth.name}</h2>
-            <span class="m-banner-subtitle">${currentBooth.clinicLabel} • استشارة 15 دقيقة</span>
+            <span class="m-banner-subtitle">استشارة 15 دقيقة</span>
           </div>
         </div>
         <div class="m-banner-avail" style="background:${currentBooth.color}15;color:${currentBooth.color};border-color:${currentBooth.color}50">
@@ -306,7 +306,7 @@ function buildTabs() {
   BOOTHS.forEach(b => {
     const p = document.createElement("button");
     p.className = "tab-pill";
-    p.textContent = `${b.clinicLabel}: ${b.name}`;
+    p.textContent = b.name;
     p.onclick = () => document.getElementById(`card-${b.id}`)?.scrollIntoView({behavior:'smooth',block:'start'});
     t.appendChild(p);
   });
@@ -318,7 +318,7 @@ function openBooking(boothId, slotId) {
   const slot = TIME_SLOTS.find(s => s.id === slotId);
   if (!booth || !slot) return;
   window._pending = { booth, slot };
-  document.getElementById("summaryBoothName").textContent = `${booth.clinicLabel} – ${booth.name}`;
+  document.getElementById("summaryBoothName").textContent = booth.name;
   document.getElementById("summarySlotTime").textContent = `من ${slot.start} إلى ${slot.end} (${slot.period})`;
   document.getElementById("modalBoothTitle").textContent = booth.name;
   document.getElementById("inputVisitorName").value = "";
@@ -349,10 +349,10 @@ function submitBooking(e) {
     closeBookingModal(); renderAllBooths(); return;
   }
 
-  // Check 2: Same visitor cannot book in another clinic at the exact same slot
+  // Check 2: Same visitor cannot book with another consultant at the exact same slot
   const clash = bookings.find(b => b.phone.replace(/\D/g,"") === cleanPhone && b.slotId === slot.id);
   if (clash) {
-    const cb = BOOTHS.find(b => b.id === clash.boothId) || {name:"عيادة أخرى"};
+    const cb = BOOTHS.find(b => b.id === clash.boothId) || {name:"مستشار آخر"};
     alert(`⚠️ تعارض في المواعيد!\n\nلديك حجز بالفعل في نفس التوقيت (من ${slot.start} إلى ${slot.end}) لدى: ${cb.name}.\n\nيرجى اختيار وقت مختلف لزيارة ${booth.name}.`);
     return;
   }
@@ -376,7 +376,6 @@ function submitBooking(e) {
     id: "BK" + Date.now() + Math.floor(Math.random()*999),
     service: "موعد زيارة الاستشارات",
     boothId: booth.id,
-    clinicLabel: booth.clinicLabel,
     boothName: booth.name,
     slotId: slot.id,
     startTime: slot.start,
@@ -403,7 +402,7 @@ function showSuccess(bk) {
   document.getElementById("successTicket").innerHTML = `
     <div class="bs-row"><span>الاسم:</span><strong>${bk.visitorName}</strong></div>
     <div class="bs-row"><span>الهاتف:</span><strong dir="ltr">${bk.phone}</strong></div>
-    <div class="bs-row"><span>العيادة:</span><strong class="text-brand">${bk.clinicLabel ? bk.clinicLabel + ' – ' : ''}${bk.boothName}</strong></div>
+    <div class="bs-row"><span>المستشار:</span><strong class="text-brand">${bk.boothName}</strong></div>
     <div class="bs-row"><span>الموعد:</span><strong class="text-orange">${bk.slotRange} (${bk.period || ''})</strong></div>
     <div class="bs-row"><span>التاريخ:</span><strong>${bk.date} (توقيت عمّان)</strong></div>
     <div class="bs-row"><span>وقت تسجيل الحجز:</span><strong style="font-size:0.85rem;color:#7f8c8d;">${bk.registeredAt}</strong></div>`;
@@ -461,8 +460,8 @@ function closeAdminView() {
 
 function populateFilter() {
   const s = document.getElementById("adminBoothFilter");
-  s.innerHTML = '<option value="all">جميع العيادات (الخمس)</option>';
-  BOOTHS.forEach(b => s.innerHTML += `<option value="${b.id}">${b.clinicLabel} – ${b.name}</option>`);
+  s.innerHTML = '<option value="all">جميع المستشارين</option>';
+  BOOTHS.forEach(b => s.innerHTML += `<option value="${b.id}">${b.name}</option>`);
 }
 
 function renderAdminTable() {
@@ -488,7 +487,7 @@ function renderAdminTable() {
     const sTo = b.endTime || (b.slotTime ? b.slotTime.split('–')[1].trim() : '');
     const sRange = b.slotRange || `من ${sFrom} إلى ${sTo}`;
     const regTime = b.registeredAt || b.createdAt || '-';
-    const clinicTxt = b.clinicLabel ? `${b.clinicLabel} – ${b.boothName}` : b.boothName;
+    const clinicTxt = b.boothName;
 
     tbody.innerHTML += `<tr>
       <td>${i+1}</td>
@@ -545,7 +544,7 @@ function exportDataToSQL() {
     const regSql = esc(b.registeredAtSql || new Date().toISOString().slice(0, 19).replace('T', ' '));
     const regFmt = esc(b.registeredAt || b.createdAt || '');
     const ts = b.timestamp || Date.now();
-    const clinicName = esc(b.clinicLabel ? `${b.clinicLabel} – ${b.boothName}` : b.boothName);
+    const clinicName = esc(b.boothName);
     return `('${esc(b.id)}', 'موعد زيارة الاستشارات', '${esc(b.boothId)}', '${clinicName}', '${esc(b.slotId)}', '${sFrom}', '${sTo}', '${sRange}', '2026-12-12', '${esc(b.visitorName)}', '${esc(b.phone)}', '${regSql}', '${regFmt}', 'confirmed', ${ts})`;
   });
 
@@ -561,11 +560,11 @@ function exportDataToSQL() {
 // Export as CSV
 function exportDataToCSV() {
   if (!bookings.length) { alert("لا توجد حجوزات."); return; }
-  let csv = "\uFEFF" + "رقم الحجز,العيادة / المستشار,الموعد (من - إلى),اسم الزائر,رقم الهاتف,تاريخ المعرض,توقيت التسجيل الفعلي\n";
+  let csv = "\uFEFF" + "رقم الحجز,المستشار,الموعد (من - إلى),اسم الزائر,رقم الهاتف,التاريخ,توقيت التسجيل الفعلي\n";
   bookings.forEach(b => {
     const sRange = b.slotRange || b.slotTime;
     const regTime = b.registeredAt || b.createdAt || '';
-    const clinicName = b.clinicLabel ? `${b.clinicLabel} – ${b.boothName}` : b.boothName;
+    const clinicName = b.boothName;
     csv += `"${b.id}","${clinicName}","${sRange}","${b.visitorName}","${b.phone}","${b.date}","${regTime}"\n`;
   });
   const a = document.createElement("a");
