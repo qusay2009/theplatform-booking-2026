@@ -13,10 +13,10 @@ USE `exhibition_db`;
 -- جدول حجز مواعيد الاستشارات
 CREATE TABLE IF NOT EXISTS `consultation_bookings` (
   `id` VARCHAR(64) NOT NULL PRIMARY KEY COMMENT 'معرّف الحجز الفريد',
-  `service_name` VARCHAR(100) NOT NULL DEFAULT 'موعد زيارة بوث' COMMENT 'نوع الخدمة',
-  `booth_id` VARCHAR(32) NOT NULL COMMENT 'معرّف البوث (b1..b7)',
-  `booth_name` VARCHAR(100) NOT NULL COMMENT 'اسم البوث أو الخبير المستشار',
-  `slot_id` VARCHAR(32) NOT NULL COMMENT 'معرّف الوقت (s01..s20)',
+  `service_name` VARCHAR(100) NOT NULL DEFAULT 'موعد زيارة الاستشارات' COMMENT 'نوع الخدمة',
+  `booth_id` VARCHAR(32) NOT NULL COMMENT 'معرّف العيادة (c1..c5)',
+  `booth_name` VARCHAR(100) NOT NULL COMMENT 'اسم العيادة أو الخبير المستشار',
+  `slot_id` VARCHAR(32) NOT NULL COMMENT 'معرّف الوقت (s01..s25)',
   `start_time` VARCHAR(10) NOT NULL COMMENT 'وقت بدء الموعد',
   `end_time` VARCHAR(10) NOT NULL COMMENT 'وقت نهاية الموعد',
   `slot_range` VARCHAR(100) NOT NULL COMMENT 'نطاق الموعد: من وقت إلى وقت',

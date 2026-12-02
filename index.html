@@ -24,7 +24,7 @@
           <h1 class="main-title"><span id="gateTrigger">بوابة</span> حجز مواعيد الاستشارات</h1>
           <div class="header-meta">
             <span class="meta-chip"><span class="mc-icon">📅</span> السبت 12 ديسمبر 2026</span>
-            <span class="meta-chip"><span class="mc-icon">⏰</span> 10:30 ص – 5:30 م</span>
+            <span class="meta-chip"><span class="mc-icon">⏰</span> 10:00 ص – 5:45 م</span>
             <span class="meta-chip"><span class="mc-icon">📍</span> توقيت عمّان</span>
           </div>
         </div>
@@ -32,7 +32,7 @@
     </div>
   </header>
 
-  <!-- Sticky Booth Quick-Jump Tabs -->
+  <!-- Sticky Clinic Quick-Jump Tabs -->
   <div class="sticky-nav">
     <div class="tabs-scroll" id="boothQuickTabs"></div>
   </div>
@@ -54,10 +54,10 @@
         </div>
         <div class="service-chip active" id="chipBooth" onclick="selectService('booth')">
           <div class="chip-left">
-            <div class="chip-icon-wrap">🎪</div>
+            <div class="chip-icon-wrap">🩺</div>
             <div>
-              <span class="chip-name">موعد زيارة بوث</span>
-              <span class="chip-desc">حجز البوثات السبعة</span>
+              <span class="chip-name">موعد زيارة الاستشارات</span>
+              <span class="chip-desc">حجز العيادات الخمس (15 دقيقة)</span>
             </div>
           </div>
           <span class="chip-active-dot">متاح</span>
@@ -68,14 +68,14 @@
       <div id="thePlatformView" class="platform-info-card hidden">
         <img src="logo.jpg" alt="" class="platform-info-logo">
         <h3>خدمة The Platform – المنصة</h3>
-        <p>هذه الخدمة محفوظة بكامل إعداداتها ولم يتم حذفها أو تعديلها. مخصصة لفعاليات المعرض العامة.</p>
-        <button class="tp-btn tp-btn-primary" onclick="selectService('booth')">الانتقال لحجز البوثات ➜</button>
+        <p>هذه الخدمة محفوظة بكامل إعداداتها ولم يتم حذفها أو تعديلها. مخصصة لفعاليات المنصة العامة.</p>
+        <button class="tp-btn tp-btn-primary" onclick="selectService('booth')">الانتقال لحجز العيادات ➜</button>
       </div>
 
-      <!-- Desktop Booths Calendars View -->
+      <!-- Desktop Clinics Calendars View -->
       <div id="desktopBoothsSection" class="desktop-only-view booths-list"></div>
 
-      <!-- Dedicated Mobile Experience View (Different Native App Layout) -->
+      <!-- Dedicated Mobile Experience View -->
       <div id="mobileBoothsSection" class="mobile-only-view"></div>
 
     </section>
@@ -101,9 +101,9 @@
 
         <div class="admin-filters">
           <div class="filter-g">
-            <label>البوث:</label>
+            <label>العيادة:</label>
             <select id="adminBoothFilter" onchange="renderAdminTable()">
-              <option value="all">جميع البوثات</option>
+              <option value="all">جميع العيادات (الخمس)</option>
             </select>
           </div>
           <div class="filter-g">
@@ -118,7 +118,7 @@
             <thead>
               <tr>
                 <th>#</th>
-                <th>البوث</th>
+                <th>العيادة / المستشار</th>
                 <th>الموعد (من وقت إلى وقت)</th>
                 <th>اسم الزائر</th>
                 <th>الهاتف</th>
@@ -138,14 +138,14 @@
     <div class="modal-box">
       <div class="modal-head">
         <div>
-          <span class="modal-badge">تأكيد الموعد</span>
+          <span class="modal-badge">تأكيد موعد الاستشارة</span>
           <h3 id="modalBoothTitle">حجز موعد جديد</h3>
         </div>
         <button class="modal-x" onclick="closeBookingModal()">&times;</button>
       </div>
       <div class="modal-body">
         <div class="booking-summary">
-          <div class="bs-row"><span>البوث:</span><strong class="text-brand" id="summaryBoothName">-</strong></div>
+          <div class="bs-row"><span>العيادة / المستشار:</span><strong class="text-brand" id="summaryBoothName">-</strong></div>
           <div class="bs-row"><span>التوقيت:</span><strong class="text-orange" id="summarySlotTime">-</strong></div>
           <div class="bs-row"><span>التاريخ والمدة:</span><strong>السبت 12/12/2026 (15 دقيقة)</strong></div>
         </div>
@@ -164,7 +164,7 @@
               <span class="in-icon">📱</span>
               <input type="tel" id="inputVisitorPhone" required placeholder="مثال: 0791234567" autocomplete="tel">
             </div>
-            <span class="field-hint">لا يُسمح بحجز موعد آخر في نفس التوقيت عند بوث مختلف</span>
+            <span class="field-hint">لا يُسمح بحجز موعد آخر في نفس التوقيت عند عيادة أخرى</span>
           </div>
           <div class="privacy-pill">🔒 بياناتك محفوظة ولا تظهر للزوار الآخرين — تظهر للإدارة فقط.</div>
           <div class="modal-btns">
@@ -214,7 +214,7 @@
     <div class="footer-inner">
       <div class="footer-bottom">
         <img src="logo.jpg" alt="" class="footer-logo">
-        <span>The Platform – المنصة | معرض 12/12/2026 • عمّان</span>
+        <span>The Platform – المنصة | عيادات الاستشارات 12/12/2026 • عمّان</span>
       </div>
     </div>
   </footer>

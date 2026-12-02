@@ -1,52 +1,60 @@
 /**
- * The Platform – المنصة | Exhibition Booking System 2026
- * Brand-aligned booking system with identical slots for all 7 booths
+ * The Platform – المنصة | Consultation Clinics Booking System 2026
+ * 5 Consultation Clinics with exact time-slot ordering matching clinic-schedule-empty.pdf
+ * Breaks omitted from public booking slots as requested
  * SQL Database synchronization + Amman Timezone Recording
  */
 
 const EXHIBITION_DATE = "12/12/2026";
 const ADMIN_PASSWORD = "Qwaesrdtf2000";
 
+// The 5 Consultation Clinics in exact order
 const BOOTHS = [
-  { id: "b1", name: "م. وسام مرعي",  icon: "👨‍💼", color: "#2980b9" },
-  { id: "b2", name: "د. موسى صالح",  icon: "👨‍🏫", color: "#e67e22" },
-  { id: "b3", name: "أ. خضر عباسي",  icon: "👨‍💻", color: "#c0392b" },
-  { id: "b4", name: "أ. أحمد غباري",  icon: "👨‍💼", color: "#27ae60" },
-  { id: "b5", name: "أ. وائل عياد",    icon: "👨‍💼", color: "#8e44ad" },
-  { id: "b6", name: "أ. لجين سيوري",  icon: "👩‍💼", color: "#2980b9" },
-  { id: "b7", name: "ASEZA",          icon: "🏛️",  color: "#e67e22" }
+  { id: "c1", clinicLabel: "عيادة 1", name: "م. وسام مرعي",  icon: "👨‍💼", color: "#2980b9" },
+  { id: "c2", clinicLabel: "عيادة 2", name: "د. موسى صالح",  icon: "👨‍🏫", color: "#e67e22" },
+  { id: "c3", clinicLabel: "عيادة 3", name: "أ. خضر عباسي",  icon: "👨‍💻", color: "#c0392b" },
+  { id: "c4", clinicLabel: "عيادة 4", name: "م. احمد غباري", icon: "👨‍💼", color: "#27ae60" },
+  { id: "c5", clinicLabel: "عيادة 5", name: "أ. وائل عياد",   icon: "👨‍💼", color: "#8e44ad" }
 ];
 
-// Identical time slots for ALL booths – single universal break
+// Exact 25 ordered time slots matching clinic-schedule-empty.pdf (breaks omitted from bookings)
 const TIME_SLOTS = [
-  { id: "s01", start: "10:30", end: "10:45", period: "صباحاً" },
-  { id: "s02", start: "10:50", end: "11:05", period: "صباحاً" },
-  { id: "s03", start: "11:10", end: "11:25", period: "صباحاً" },
-  { id: "s04", start: "11:30", end: "11:45", period: "صباحاً" },
-  { id: "s05", start: "11:50", end: "12:05", period: "صباحاً" },
-  { id: "s06", start: "12:10", end: "12:25", period: "مساءً" },
-  { id: "s07", start: "12:30", end: "12:45", period: "مساءً" },
-  { id: "s08", start: "12:50", end: "1:05",  period: "مساءً" },
-  { id: "s09", start: "1:10",  end: "1:25",  period: "مساءً" },
-  // Single universal break
-  { id: "brk", isBreak: true, label: "☕ استراحة موحدة للجميع من 1:25 إلى 1:40 ظهرًا" },
-  { id: "s10", start: "1:40",  end: "1:55",  period: "مساءً" },
-  { id: "s11", start: "2:00",  end: "2:15",  period: "مساءً" },
-  { id: "s12", start: "2:20",  end: "2:35",  period: "مساءً" },
-  { id: "s13", start: "2:40",  end: "2:55",  period: "مساءً" },
-  { id: "s14", start: "3:00",  end: "3:15",  period: "مساءً" },
-  { id: "s15", start: "3:20",  end: "3:35",  period: "مساءً" },
-  { id: "s16", start: "3:40",  end: "3:55",  period: "مساءً" },
-  { id: "s17", start: "4:00",  end: "4:15",  period: "مساءً" },
-  { id: "s18", start: "4:20",  end: "4:35",  period: "مساءً" },
-  { id: "s19", start: "4:40",  end: "4:55",  period: "مساءً" },
-  { id: "s20", start: "5:00",  end: "5:15",  period: "مساءً" }
+  { id: "s01", start: "10:00", end: "10:15", period: "صباحاً" },
+  { id: "s02", start: "10:15", end: "10:30", period: "صباحاً" },
+  { id: "s03", start: "10:30", end: "10:45", period: "صباحاً" },
+  { id: "s04", start: "10:45", end: "11:00", period: "صباحاً" },
+  // (11:00 - 11:15 internal break omitted)
+  { id: "s05", start: "11:15", end: "11:30", period: "صباحاً" },
+  { id: "s06", start: "11:30", end: "11:45", period: "صباحاً" },
+  { id: "s07", start: "11:45", end: "12:00", period: "صباحاً" },
+  { id: "s08", start: "12:00", end: "12:15", period: "مساءً" },
+  // (12:15 - 12:30 internal break omitted)
+  { id: "s09", start: "12:30", end: "12:45", period: "مساءً" },
+  { id: "s10", start: "12:45", end: "1:00",  period: "مساءً" },
+  { id: "s11", start: "1:00",  end: "1:15",  period: "مساءً" },
+  { id: "s12", start: "1:15",  end: "1:30",  period: "مساءً" },
+  { id: "s13", start: "1:30",  end: "1:45",  period: "مساءً" },
+  { id: "s14", start: "1:45",  end: "2:00",  period: "مساءً" },
+  // (2:00 - 2:30 internal lunch break omitted)
+  { id: "s15", start: "2:30",  end: "2:45",  period: "مساءً" },
+  { id: "s16", start: "2:45",  end: "3:00",  period: "مساءً" },
+  { id: "s17", start: "3:00",  end: "3:15",  period: "مساءً" },
+  { id: "s18", start: "3:15",  end: "3:30",  period: "مساءً" },
+  // (3:30 - 3:45 internal break omitted)
+  { id: "s19", start: "3:45",  end: "4:00",  period: "مساءً" },
+  { id: "s20", start: "4:00",  end: "4:15",  period: "مساءً" },
+  { id: "s21", start: "4:15",  end: "4:30",  period: "مساءً" },
+  { id: "s22", start: "4:30",  end: "4:45",  period: "مساءً" },
+  // (4:45 - 5:00 internal break omitted)
+  { id: "s23", start: "5:00",  end: "5:15",  period: "مساءً" },
+  { id: "s24", start: "5:15",  end: "5:30",  period: "مساءً" },
+  { id: "s25", start: "5:30",  end: "5:45",  period: "مساءً" }
 ];
 
-const TOTAL_BOOKABLE = TIME_SLOTS.filter(s => !s.isBreak).length;
+const TOTAL_BOOKABLE = TIME_SLOTS.length; // 25
 
-// Storage
-const DB_KEY = "exhibition_bookings_2026";
+// Storage (versioned key for the 5-clinic 25-slot schedule)
+const DB_KEY = "clinic_bookings_2026_v2";
 let bookings = [];
 
 const DB = {
@@ -77,7 +85,7 @@ function decCalendarHTML() {
     </div>`;
 }
 
-// Active Mobile Selected Consultant
+// Active Mobile Selected Clinic
 let activeMobileBoothId = BOOTHS[0].id;
 
 // Render for Desktop View
@@ -93,10 +101,6 @@ function renderDesktopBooths() {
 
     let slotsHTML = '';
     TIME_SLOTS.forEach(slot => {
-      if (slot.isBreak) {
-        slotsHTML += `<div class="break-banner">${slot.label}</div>`;
-        return;
-      }
       const taken = bb.some(b => b.slotId === slot.id);
       if (taken) {
         slotsHTML += `
@@ -122,7 +126,7 @@ function renderDesktopBooths() {
           <div class="booth-avatar" style="background:${booth.color}15;border-color:${booth.color}50;color:${booth.color}">${booth.icon}</div>
           <div class="booth-name-col">
             <h2>${booth.name}</h2>
-            <span class="booth-sub">12/12/2026 – 15 دقيقة لكل موعد</span>
+            <span class="booth-sub">${booth.clinicLabel} • 12/12/2026 – 15 دقيقة لكل استشارة</span>
           </div>
         </div>
         <div class="booth-avail-pill" style="color:${booth.color};border-color:${booth.color}50;background:${booth.color}10">${avail} موعد متاح</div>
@@ -135,7 +139,7 @@ function renderDesktopBooths() {
             <span class="tz-pill">🕐 Asia/Amman</span>
           </div>
           <div class="slots-scroll"><div class="slots-grid">${slotsHTML}</div></div>
-          <div class="slots-tz-footer">مدة الموعد: 15 دقيقة | فاصل: 5 دقائق</div>
+          <div class="slots-tz-footer">مدة الاستشارة: 15 دقيقة • يُسمح بحجز عيادة واحدة في كل وقت</div>
         </div>
       </div>`;
     c.appendChild(card);
@@ -155,7 +159,7 @@ function renderMobileBooths() {
   const currentBookings = bookings.filter(b => b.boothId === currentBooth.id);
   const currentAvail = TOTAL_BOOKABLE - currentBookings.length;
 
-  // 1. Stories Carousel / Avatar Track
+  // 1. Horizontal Clinic Track
   let avatarBarHTML = '<div class="mobile-consultant-track">';
   BOOTHS.forEach(b => {
     const isAct = b.id === activeMobileBoothId;
@@ -168,15 +172,15 @@ function renderMobileBooths() {
           ${isAct ? '<span class="m-check-badge">✓</span>' : ''}
         </div>
         <span class="m-consultant-name">${b.name}</span>
-        <span class="m-consultant-count">${bAvail} متاح</span>
+        <span class="m-consultant-count">${b.clinicLabel} • ${bAvail} متاح</span>
       </div>
     `;
   });
   avatarBarHTML += '</div>';
 
-  // 2. Separate into Morning (10:30-1:25) and Evening (1:40-5:15)
-  const morningSlots = TIME_SLOTS.filter(s => !s.isBreak && s.period === "صباحاً");
-  const eveningSlots = TIME_SLOTS.filter(s => !s.isBreak && s.period === "مساءً");
+  // 2. Separate cleanly into Morning (10:00–12:00) and Afternoon/Evening (12:00–5:45) without break cards
+  const morningSlots = TIME_SLOTS.filter(s => s.period === "صباحاً");
+  const eveningSlots = TIME_SLOTS.filter(s => s.period === "مساءً");
 
   function renderMobileSlotCards(slotsList) {
     let out = '<div class="m-slots-grid">';
@@ -210,14 +214,14 @@ function renderMobileBooths() {
     <div class="mobile-app-header">
       <div class="m-app-label">
         <span class="m-pulse-dot"></span>
-        <span>اختر المستشار لتصفح مواعيده:</span>
+        <span>اختر العيادة لتصفح مواعيد الاستشارة:</span>
       </div>
     </div>
 
     <!-- Horizontal Stories Track -->
     ${avatarBarHTML}
 
-    <!-- Spotlight Card for Active Consultant -->
+    <!-- Spotlight Card for Active Clinic -->
     <div class="mobile-spotlight-card">
       
       <!-- Top Banner -->
@@ -228,7 +232,7 @@ function renderMobileBooths() {
           </div>
           <div class="m-banner-titles">
             <h2>${currentBooth.name}</h2>
-            <span class="m-banner-subtitle">استشارة 15 دقيقة • جدول مستقل</span>
+            <span class="m-banner-subtitle">${currentBooth.clinicLabel} • استشارة 15 دقيقة</span>
           </div>
         </div>
         <div class="m-banner-avail" style="background:${currentBooth.color}15;color:${currentBooth.color};border-color:${currentBooth.color}50">
@@ -243,7 +247,7 @@ function renderMobileBooths() {
         <span>توقيت عمّان</span>
       </div>
 
-      <!-- Sessions Container -->
+      <!-- Sessions Container (No breaks displayed) -->
       <div class="m-sessions-container">
         
         <!-- Morning Session -->
@@ -251,33 +255,24 @@ function renderMobileBooths() {
           <div class="m-session-title">
             <span class="m-st-icon">🌅</span>
             <span>الفترة الصباحية</span>
-            <span class="m-st-badge">10:30 ص – 1:25 م</span>
+            <span class="m-st-badge">10:00 ص – 12:00 م</span>
           </div>
           ${renderMobileSlotCards(morningSlots)}
-        </div>
-
-        <!-- Universal Exhibition Break -->
-        <div class="m-break-card">
-          <span class="m-bc-icon">☕</span>
-          <div class="m-bc-content">
-            <strong>استراحة المعرض الموحدة (1:25 – 1:40 ظهراً)</strong>
-            <span>فترة راحة موحدة لجميع البوثات والمستشارين</span>
-          </div>
         </div>
 
         <!-- Evening Session -->
         <div class="m-session-block">
           <div class="m-session-title">
             <span class="m-st-icon">🌇</span>
-            <span>الفترة المسائية</span>
-            <span class="m-st-badge">1:40 م – 5:15 م</span>
+            <span>فترة الظهيرة والمساء</span>
+            <span class="m-st-badge">12:00 م – 5:45 م</span>
           </div>
           ${renderMobileSlotCards(eveningSlots)}
         </div>
 
       </div>
 
-      <!-- Consultant Quick Switcher Bottom -->
+      <!-- Clinic Quick Switcher Bottom -->
       <div class="m-consultant-switcher">
         <button type="button" class="m-nav-btn" onclick="switchMobileConsultant('${prevBooth.id}')">
           <span>⬅️</span>
@@ -311,7 +306,7 @@ function buildTabs() {
   BOOTHS.forEach(b => {
     const p = document.createElement("button");
     p.className = "tab-pill";
-    p.textContent = b.name;
+    p.textContent = `${b.clinicLabel}: ${b.name}`;
     p.onclick = () => document.getElementById(`card-${b.id}`)?.scrollIntoView({behavior:'smooth',block:'start'});
     t.appendChild(p);
   });
@@ -323,7 +318,7 @@ function openBooking(boothId, slotId) {
   const slot = TIME_SLOTS.find(s => s.id === slotId);
   if (!booth || !slot) return;
   window._pending = { booth, slot };
-  document.getElementById("summaryBoothName").textContent = booth.name;
+  document.getElementById("summaryBoothName").textContent = `${booth.clinicLabel} – ${booth.name}`;
   document.getElementById("summarySlotTime").textContent = `من ${slot.start} إلى ${slot.end} (${slot.period})`;
   document.getElementById("modalBoothTitle").textContent = booth.name;
   document.getElementById("inputVisitorName").value = "";
@@ -348,17 +343,17 @@ function submitBooking(e) {
   if (!name || name.length < 2) { alert("يرجى إدخال الاسم بشكل صحيح."); return; }
   if (!cleanPhone || cleanPhone.length < 8) { alert("يرجى إدخال رقم هاتف صحيح."); return; }
 
-  // Check 1: Slot taken in this booth
+  // Check 1: Slot taken in this clinic
   if (bookings.some(b => b.boothId === booth.id && b.slotId === slot.id)) {
     alert(`عذراً! تم حجز موعد (من ${slot.start} إلى ${slot.end}) لدى ${booth.name} للتو.`);
     closeBookingModal(); renderAllBooths(); return;
   }
 
-  // Check 2: Same visitor cannot book in another booth at the exact same slot
+  // Check 2: Same visitor cannot book in another clinic at the exact same slot
   const clash = bookings.find(b => b.phone.replace(/\D/g,"") === cleanPhone && b.slotId === slot.id);
   if (clash) {
-    const cb = BOOTHS.find(b => b.id === clash.boothId) || {name:"بوث آخر"};
-    alert(`⚠️ تعارض!\n\nلديك حجز بالفعل في نفس التوقيت (من ${slot.start} إلى ${slot.end}) لدى: ${cb.name}.\n\nيرجى اختيار وقت مختلف لزيارة ${booth.name}.`);
+    const cb = BOOTHS.find(b => b.id === clash.boothId) || {name:"عيادة أخرى"};
+    alert(`⚠️ تعارض في المواعيد!\n\nلديك حجز بالفعل في نفس التوقيت (من ${slot.start} إلى ${slot.end}) لدى: ${cb.name}.\n\nيرجى اختيار وقت مختلف لزيارة ${booth.name}.`);
     return;
   }
 
@@ -379,8 +374,9 @@ function submitBooking(e) {
 
   const bk = {
     id: "BK" + Date.now() + Math.floor(Math.random()*999),
-    service: "موعد زيارة بوث",
+    service: "موعد زيارة الاستشارات",
     boothId: booth.id,
+    clinicLabel: booth.clinicLabel,
     boothName: booth.name,
     slotId: slot.id,
     startTime: slot.start,
@@ -403,13 +399,13 @@ function submitBooking(e) {
 }
 
 function showSuccess(bk) {
-  document.getElementById("successDesc").textContent = `تم تأكيد موعدك بنجاح مع ${bk.boothName}.`;
+  document.getElementById("successDesc").textContent = `تم تأكيد موعد الاستشارة بنجاح مع ${bk.boothName}.`;
   document.getElementById("successTicket").innerHTML = `
     <div class="bs-row"><span>الاسم:</span><strong>${bk.visitorName}</strong></div>
     <div class="bs-row"><span>الهاتف:</span><strong dir="ltr">${bk.phone}</strong></div>
-    <div class="bs-row"><span>المستشار:</span><strong class="text-brand">${bk.boothName}</strong></div>
+    <div class="bs-row"><span>العيادة:</span><strong class="text-brand">${bk.clinicLabel ? bk.clinicLabel + ' – ' : ''}${bk.boothName}</strong></div>
     <div class="bs-row"><span>الموعد:</span><strong class="text-orange">${bk.slotRange} (${bk.period || ''})</strong></div>
-    <div class="bs-row"><span>تاريخ المعرض:</span><strong>${bk.date} (توقيت عمّان)</strong></div>
+    <div class="bs-row"><span>التاريخ:</span><strong>${bk.date} (توقيت عمّان)</strong></div>
     <div class="bs-row"><span>وقت تسجيل الحجز:</span><strong style="font-size:0.85rem;color:#7f8c8d;">${bk.registeredAt}</strong></div>`;
   document.getElementById("successModal").classList.remove("hidden");
 }
@@ -465,8 +461,8 @@ function closeAdminView() {
 
 function populateFilter() {
   const s = document.getElementById("adminBoothFilter");
-  s.innerHTML = '<option value="all">جميع البوثات</option>';
-  BOOTHS.forEach(b => s.innerHTML += `<option value="${b.id}">${b.name}</option>`);
+  s.innerHTML = '<option value="all">جميع العيادات (الخمس)</option>';
+  BOOTHS.forEach(b => s.innerHTML += `<option value="${b.id}">${b.clinicLabel} – ${b.name}</option>`);
 }
 
 function renderAdminTable() {
@@ -492,10 +488,11 @@ function renderAdminTable() {
     const sTo = b.endTime || (b.slotTime ? b.slotTime.split('–')[1].trim() : '');
     const sRange = b.slotRange || `من ${sFrom} إلى ${sTo}`;
     const regTime = b.registeredAt || b.createdAt || '-';
+    const clinicTxt = b.clinicLabel ? `${b.clinicLabel} – ${b.boothName}` : b.boothName;
 
     tbody.innerHTML += `<tr>
       <td>${i+1}</td>
-      <td><strong>${b.boothName}</strong></td>
+      <td><strong>${clinicTxt}</strong></td>
       <td>
         <div class="time-range-cell">
           <span class="range-badge">${sRange}</span>
@@ -533,7 +530,7 @@ function confirmResetAll() {
 function exportDataToSQL() {
   if (!bookings.length) { alert("لا توجد حجوزات لتصديرها."); return; }
   let sql = "-- ============================================================\n";
-  sql += `-- The Platform - تفريغ بيانات الحجوزات (SQL Database Dump)\n`;
+  sql += `-- The Platform - تفريغ بيانات حجوزات الاستشارات (SQL Database Dump)\n`;
   sql += `-- تاريخ وتوقيت التصدير: ${new Date().toLocaleString("ar-JO", {timeZone:"Asia/Amman"})}\n`;
   sql += "-- ============================================================\n\n";
   sql += "USE `exhibition_db`;\n\n";
@@ -548,7 +545,8 @@ function exportDataToSQL() {
     const regSql = esc(b.registeredAtSql || new Date().toISOString().slice(0, 19).replace('T', ' '));
     const regFmt = esc(b.registeredAt || b.createdAt || '');
     const ts = b.timestamp || Date.now();
-    return `('${esc(b.id)}', 'موعد زيارة بوث', '${esc(b.boothId)}', '${esc(b.boothName)}', '${esc(b.slotId)}', '${sFrom}', '${sTo}', '${sRange}', '2026-12-12', '${esc(b.visitorName)}', '${esc(b.phone)}', '${regSql}', '${regFmt}', 'confirmed', ${ts})`;
+    const clinicName = esc(b.clinicLabel ? `${b.clinicLabel} – ${b.boothName}` : b.boothName);
+    return `('${esc(b.id)}', 'موعد زيارة الاستشارات', '${esc(b.boothId)}', '${clinicName}', '${esc(b.slotId)}', '${sFrom}', '${sTo}', '${sRange}', '2026-12-12', '${esc(b.visitorName)}', '${esc(b.phone)}', '${regSql}', '${regFmt}', 'confirmed', ${ts})`;
   });
 
   sql += rows.join(",\n") + ";\n";
@@ -563,15 +561,16 @@ function exportDataToSQL() {
 // Export as CSV
 function exportDataToCSV() {
   if (!bookings.length) { alert("لا توجد حجوزات."); return; }
-  let csv = "\uFEFF" + "رقم الحجز,البوث,الموعد (من - إلى),اسم الزائر,رقم الهاتف,تاريخ المعرض,توقيت التسجيل الفعلي\n";
+  let csv = "\uFEFF" + "رقم الحجز,العيادة / المستشار,الموعد (من - إلى),اسم الزائر,رقم الهاتف,تاريخ المعرض,توقيت التسجيل الفعلي\n";
   bookings.forEach(b => {
     const sRange = b.slotRange || b.slotTime;
     const regTime = b.registeredAt || b.createdAt || '';
-    csv += `"${b.id}","${b.boothName}","${sRange}","${b.visitorName}","${b.phone}","${b.date}","${regTime}"\n`;
+    const clinicName = b.clinicLabel ? `${b.clinicLabel} – ${b.boothName}` : b.boothName;
+    csv += `"${b.id}","${clinicName}","${sRange}","${b.visitorName}","${b.phone}","${b.date}","${regTime}"\n`;
   });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([csv], {type:"text/csv;charset=utf-8;"}));
-  a.download = `حجوزات_استشارات_2026_${Date.now()}.csv`;
+  a.download = `حجوزات_الاستشارات_2026_${Date.now()}.csv`;
   a.click();
 }
 
