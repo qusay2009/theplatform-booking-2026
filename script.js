@@ -17,7 +17,7 @@ const BOOTHS = [
   { id: "c5", name: "أ. وائل عياد",   icon: "👨‍💼", color: "#8e44ad" }
 ];
 
-// Exact 25 ordered time slots matching clinic-schedule-empty.pdf (breaks omitted from bookings)
+// Exact 22 ordered time slots matching clinic-schedule-empty.pdf up to 4:45 (breaks & 5:00-5:45 omitted)
 const TIME_SLOTS = [
   { id: "s01", start: "10:00", end: "10:15", period: "صباحاً" },
   { id: "s02", start: "10:15", end: "10:30", period: "صباحاً" },
@@ -44,14 +44,10 @@ const TIME_SLOTS = [
   { id: "s19", start: "3:45",  end: "4:00",  period: "مساءً" },
   { id: "s20", start: "4:00",  end: "4:15",  period: "مساءً" },
   { id: "s21", start: "4:15",  end: "4:30",  period: "مساءً" },
-  { id: "s22", start: "4:30",  end: "4:45",  period: "مساءً" },
-  // (4:45 - 5:00 internal break omitted)
-  { id: "s23", start: "5:00",  end: "5:15",  period: "مساءً" },
-  { id: "s24", start: "5:15",  end: "5:30",  period: "مساءً" },
-  { id: "s25", start: "5:30",  end: "5:45",  period: "مساءً" }
+  { id: "s22", start: "4:30",  end: "4:45",  period: "مساءً" }
 ];
 
-const TOTAL_BOOKABLE = TIME_SLOTS.length; // 25
+const TOTAL_BOOKABLE = TIME_SLOTS.length; // 22
 
 // Storage (versioned key for the 5-clinic 25-slot schedule)
 const DB_KEY = "clinic_bookings_2026_v2";
@@ -265,7 +261,7 @@ function renderMobileBooths() {
           <div class="m-session-title">
             <span class="m-st-icon">🌇</span>
             <span>فترة الظهيرة والمساء</span>
-            <span class="m-st-badge">12:00 م – 5:45 م</span>
+            <span class="m-st-badge">12:00 م – 4:45 م</span>
           </div>
           ${renderMobileSlotCards(eveningSlots)}
         </div>

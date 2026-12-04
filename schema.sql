@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS `consultation_bookings` (
   `service_name` VARCHAR(100) NOT NULL DEFAULT 'موعد زيارة الاستشارات' COMMENT 'نوع الخدمة',
   `booth_id` VARCHAR(32) NOT NULL COMMENT 'معرّف العيادة (c1..c5)',
   `booth_name` VARCHAR(100) NOT NULL COMMENT 'اسم العيادة أو الخبير المستشار',
-  `slot_id` VARCHAR(32) NOT NULL COMMENT 'معرّف الوقت (s01..s25)',
+  `slot_id` VARCHAR(32) NOT NULL COMMENT 'معرّف الوقت (s01..s22)',
   `start_time` VARCHAR(10) NOT NULL COMMENT 'وقت بدء الموعد',
   `end_time` VARCHAR(10) NOT NULL COMMENT 'وقت نهاية الموعد',
   `slot_range` VARCHAR(100) NOT NULL COMMENT 'نطاق الموعد: من وقت إلى وقت',
