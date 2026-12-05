@@ -5,10 +5,14 @@
  * SQL Database synchronization + Amman Timezone Recording
  */
 
+// ضع رابط Google Apps Script Web App هنا لتفعيل المزامنة السحابية بين جميع الأجهزة
+const CLOUD_API_URL = "";
+
 const EXHIBITION_DATE = "12/12/2026";
 const ADMIN_EMAIL_HASH = "40d1694ef76496ccb3e806a10244af08d74008bb47b4963fcd30095a62ef0d09";
 const ADMIN_PASS_HASH  = "7b227299368fe1fced1b2c5da9cabc7cd024913c75c07bfbecf5a561ed5743fc";
 let isAdminAuthenticated = false;
+let adminSessionCreds = null;
 
 // Pure-JS SHA-256 helper (works over HTTPS and local file://)
 function sha256Hex(ascii) {
@@ -106,9 +110,24 @@ const TIME_SLOTS = [
 
 const TOTAL_BOOKABLE = TIME_SLOTS.length; // 25
 
-// Storage (versioned key for the 5-clinic 25-slot schedule)
+// Storage (Cloud API when CLOUD_API_URL is set, otherwise localStorage fallback)
 const DB_KEY = "clinic_bookings_2026_v2";
 let bookings = [];
+let publicBookedSlots = [];
+
+function isCloudMode() {
+  return Boolean(CLOUD_API_URL && CLOUD_API_URL.trim());
+}
+
+function isSlotBooked(boothId, slotId) {
+  const source = isCloudMode() ? publicBookedSlots : bookings;
+  return source.some(b => b.boothId === boothId && b.slotId === slotId);
+}
+
+function getBookedCount(boothId) {
+  const source = isCloudMode() ? publicBookedSlots : bookings;
+  return source.filter(b => b.boothId === boothId).length;
+}
 
 const DB = {
   load() { try { bookings = JSON.parse(localStorage.getItem(DB_KEY)) || []; } catch { bookings = []; } },
@@ -117,6 +136,30 @@ const DB = {
   remove(id) { bookings = bookings.filter(b => b.id !== id); this.save(); },
   reset() { bookings = []; this.save(); }
 };
+
+async function syncPublicSlots(silent = true) {
+  if (!isCloudMode()) return;
+  try {
+    const sep = CLOUD_API_URL.includes("?") ? "&" : "?";
+    const res = await fetch(`${CLOUD_API_URL}${sep}action=slots&t=${Date.now()}`);
+    const data = await res.json();
+    if (data && data.ok && Array.isArray(data.booked)) {
+      publicBookedSlots = data.booked;
+      renderAllBooths();
+    }
+  } catch (err) {
+    if (!silent) console.error("Cloud sync error:", err);
+  }
+}
+
+async function cloudPost(payload) {
+  const res = await fetch(CLOUD_API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(payload)
+  });
+  return res.json();
+}
 
 // December 2026 Calendar HTML
 function decCalendarHTML() {
@@ -149,12 +192,11 @@ function renderDesktopBooths() {
   buildTabs();
 
   BOOTHS.forEach(booth => {
-    const bb = bookings.filter(b => b.boothId === booth.id);
-    const avail = TOTAL_BOOKABLE - bb.length;
+    const avail = TOTAL_BOOKABLE - getBookedCount(booth.id);
 
     let slotsHTML = '';
     TIME_SLOTS.forEach(slot => {
-      const taken = bb.some(b => b.slotId === slot.id);
+      const taken = isSlotBooked(booth.id, slot.id);
       if (taken) {
         slotsHTML += `
           <div class="slot-btn booked">
@@ -209,15 +251,13 @@ function renderMobileBooths() {
   const prevBooth = BOOTHS[(currentIdx - 1 + BOOTHS.length) % BOOTHS.length];
   const nextBooth = BOOTHS[(currentIdx + 1) % BOOTHS.length];
 
-  const currentBookings = bookings.filter(b => b.boothId === currentBooth.id);
-  const currentAvail = TOTAL_BOOKABLE - currentBookings.length;
+  const currentAvail = TOTAL_BOOKABLE - getBookedCount(currentBooth.id);
 
   // 1. Horizontal Clinic Track
   let avatarBarHTML = '<div class="mobile-consultant-track">';
   BOOTHS.forEach(b => {
     const isAct = b.id === activeMobileBoothId;
-    const bBookings = bookings.filter(bk => bk.boothId === b.id);
-    const bAvail = TOTAL_BOOKABLE - bBookings.length;
+    const bAvail = TOTAL_BOOKABLE - getBookedCount(b.id);
     avatarBarHTML += `
       <div class="mobile-consultant-pill ${isAct ? 'active' : ''}" onclick="switchMobileConsultant('${b.id}')">
         <div class="m-avatar-circle" style="background:${b.color}18;border-color:${isAct ? b.color : '#e2e8f0'};color:${b.color}">
@@ -238,7 +278,7 @@ function renderMobileBooths() {
   function renderMobileSlotCards(slotsList) {
     let out = '<div class="m-slots-grid">';
     slotsList.forEach(slot => {
-      const taken = currentBookings.some(b => b.slotId === slot.id);
+      const taken = isSlotBooked(currentBooth.id, slot.id);
       if (taken) {
         out += `
           <div class="m-slot-card booked">
@@ -385,7 +425,7 @@ function closeBookingModal() {
   window._pending = null;
 }
 
-function submitBooking(e) {
+async function submitBooking(e) {
   e.preventDefault();
   if (!window._pending) return;
   const { booth, slot } = window._pending;
@@ -396,13 +436,57 @@ function submitBooking(e) {
   if (!name || name.length < 2) { alert("يرجى إدخال الاسم بشكل صحيح."); return; }
   if (!cleanPhone || cleanPhone.length < 8) { alert("يرجى إدخال رقم هاتف صحيح."); return; }
 
-  // Check 1: Slot taken in this clinic
+  const submitBtn = e.target.querySelector('button[type="submit"]');
+  const origText = submitBtn ? submitBtn.textContent : "";
+
+  if (isCloudMode()) {
+    try {
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "جاري تأكيد الحجز..."; }
+      const resp = await cloudPost({
+        action: "book",
+        boothId: booth.id,
+        boothName: booth.name,
+        slotId: slot.id,
+        startTime: slot.start,
+        endTime: slot.end,
+        period: slot.period,
+        visitorName: name,
+        phone: rawPhone
+      });
+      if (!resp.ok) {
+        if (resp.errorCode === "SLOT_TAKEN") {
+          alert(`عذراً! تم حجز موعد (من ${slot.start} إلى ${slot.end}) لدى ${booth.name} للتو.`);
+          closeBookingModal();
+          await syncPublicSlots();
+          return;
+        }
+        if (resp.errorCode === "TIME_CLASH") {
+          alert(`⚠️ تعارض في المواعيد!\n\nلديك حجز بالفعل في نفس التوقيت (من ${slot.start} إلى ${slot.end}) لدى: ${resp.clashBoothName || "مستشار آخر"}.\n\nيرجى اختيار وقت مختلف لزيارة ${booth.name}.`);
+          return;
+        }
+        alert("تعذر إتمام الحجز حالياً، يرجى المحاولة مرة أخرى.");
+        return;
+      }
+      publicBookedSlots.push({ boothId: booth.id, slotId: slot.id });
+      closeBookingModal();
+      renderAllBooths();
+      showSuccess(resp.booking);
+      return;
+    } catch (err) {
+      console.error(err);
+      alert("حدث خطأ في الاتصال بقاعدة البيانات، يرجى المحاولة مرة أخرى.");
+      return;
+    } finally {
+      if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = origText; }
+    }
+  }
+
+  // Local fallback mode
   if (bookings.some(b => b.boothId === booth.id && b.slotId === slot.id)) {
     alert(`عذراً! تم حجز موعد (من ${slot.start} إلى ${slot.end}) لدى ${booth.name} للتو.`);
     closeBookingModal(); renderAllBooths(); return;
   }
 
-  // Check 2: Same visitor cannot book with another consultant at the exact same slot
   const clash = bookings.find(b => b.phone.replace(/\D/g,"") === cleanPhone && b.slotId === slot.id);
   if (clash) {
     const cb = BOOTHS.find(b => b.id === clash.boothId) || {name:"مستشار آخر"};
@@ -410,7 +494,6 @@ function submitBooking(e) {
     return;
   }
 
-  // Exact registration timestamp (Amman Timezone with seconds)
   const now = new Date();
   const ammanFormatted = now.toLocaleString("ar-JO", {
     timeZone: "Asia/Amman",
@@ -419,7 +502,6 @@ function submitBooking(e) {
     hour12: true
   });
   
-  // SQL Standard YYYY-MM-DD HH:MM:SS
   const pad = n => String(n).padStart(2, '0');
   const sqlDate = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
 
@@ -496,25 +578,50 @@ function openAdminModal() {
 }
 function closeAdminLoginModal() { document.getElementById("adminLoginModal").classList.add("hidden"); }
 
-function handleAdminAuth(e) {
+async function handleAdminAuth(e) {
   e.preventDefault();
   const email = document.getElementById("adminEmailInput").value.trim().toLowerCase();
   const pass = document.getElementById("adminPasswordInput").value;
-  if (sha256Hex(email) === ADMIN_EMAIL_HASH && sha256Hex(pass) === ADMIN_PASS_HASH) {
-    isAdminAuthenticated = true;
-    closeAdminLoginModal();
-    document.getElementById("publicView").classList.add("hidden");
-    document.getElementById("adminView").classList.remove("hidden");
-    populateFilter(); renderAdminTable();
-  } else {
+  if (sha256Hex(email) !== ADMIN_EMAIL_HASH || sha256Hex(pass) !== ADMIN_PASS_HASH) {
     alert("البريد الإلكتروني أو كلمة المرور غير صحيحة.");
+    return;
   }
+
+  if (isCloudMode()) {
+    const loginBtn = e.target.querySelector('button[type="submit"]');
+    const orig = loginBtn ? loginBtn.textContent : "";
+    try {
+      if (loginBtn) { loginBtn.disabled = true; loginBtn.textContent = "جاري التحميل..."; }
+      const resp = await cloudPost({ action: "admin_list", email, password: pass });
+      if (!resp.ok) {
+        alert("البريد الإلكتروني أو كلمة المرور غير صحيحة.");
+        return;
+      }
+      bookings = resp.bookings || [];
+      adminSessionCreds = { email, password: pass };
+    } catch (err) {
+      console.error(err);
+      alert("تعذر جلب البيانات من السحابة.");
+      return;
+    } finally {
+      if (loginBtn) { loginBtn.disabled = false; loginBtn.textContent = orig; }
+    }
+  }
+
+  isAdminAuthenticated = true;
+  closeAdminLoginModal();
+  document.getElementById("publicView").classList.add("hidden");
+  document.getElementById("adminView").classList.remove("hidden");
+  populateFilter();
+  renderAdminTable();
 }
 
 function closeAdminView() {
   isAdminAuthenticated = false;
+  adminSessionCreds = null;
   document.getElementById("adminView").classList.add("hidden");
   document.getElementById("publicView").classList.remove("hidden");
+  if (isCloudMode()) syncPublicSlots();
   renderAllBooths();
 }
 
@@ -571,21 +678,39 @@ function renderAdminTable() {
   });
 }
 
-function adminDel(id) {
+async function adminDel(id) {
   if (!isAdminAuthenticated) return;
   const b = bookings.find(x=>x.id===id);
-  if (b && confirm(`إلغاء حجز ${b.visitorName} (${b.boothName} - ${b.slotRange || b.slotTime})؟`)) { 
-    DB.remove(id); 
-    renderAdminTable(); 
+  if (!b || !confirm(`إلغاء حجز ${b.visitorName} (${b.boothName} - ${b.slotRange || b.slotTime})؟`)) return;
+  if (isCloudMode() && adminSessionCreds) {
+    try {
+      const resp = await cloudPost({ action: "admin_delete", id, ...adminSessionCreds });
+      if (!resp.ok) { alert("تعذر إلغاء الحجز."); return; }
+      bookings = bookings.filter(x => x.id !== id);
+      publicBookedSlots = publicBookedSlots.filter(x => !(x.boothId === b.boothId && x.slotId === b.slotId));
+      renderAdminTable();
+    } catch { alert("تعذر الاتصال بالخادم."); }
+    return;
   }
+  DB.remove(id);
+  renderAdminTable();
 }
 
-function confirmResetAll() {
+async function confirmResetAll() {
   if (!isAdminAuthenticated) return;
-  if (confirm("هل أنت متأكد من تفريغ جميع الحجوزات بالكامل؟ لا يمكن التراجع عن هذه الخطوة.")) { 
-    DB.reset(); 
-    renderAdminTable(); 
+  if (!confirm("هل أنت متأكد من تفريغ جميع الحجوزات بالكامل؟ لا يمكن التراجع عن هذه الخطوة.")) return;
+  if (isCloudMode() && adminSessionCreds) {
+    try {
+      const resp = await cloudPost({ action: "admin_reset", ...adminSessionCreds });
+      if (!resp.ok) { alert("تعذر تفريغ الحجوزات."); return; }
+      bookings = [];
+      publicBookedSlots = [];
+      renderAdminTable();
+    } catch { alert("تعذر الاتصال بالخادم."); }
+    return;
   }
+  DB.reset();
+  renderAdminTable();
 }
 
 // Export as Real SQL Dump
@@ -663,4 +788,10 @@ function exportDataToCSV() {
 window.addEventListener("DOMContentLoaded", () => {
   DB.load();
   renderAllBooths();
+  if (isCloudMode()) {
+    syncPublicSlots();
+    setInterval(() => {
+      if (!isAdminAuthenticated) syncPublicSlots();
+    }, 15000);
+  }
 });
