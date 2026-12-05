@@ -1,0 +1,5 @@
+exhibition.db
+exhibition.db-wal
+exhibition.db-shm
+node_modules/
+.netlify/

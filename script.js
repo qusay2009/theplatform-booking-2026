@@ -115,8 +115,16 @@ const DB_KEY = "clinic_bookings_2026_v2";
 let bookings = [];
 let publicBookedSlots = [];
 
+function getApiUrl() {
+  if (CLOUD_API_URL && CLOUD_API_URL.trim()) return CLOUD_API_URL.trim();
+  if (window.location.protocol.startsWith("http") && !window.location.hostname.endsWith("github.io")) {
+    return "/api";
+  }
+  return "";
+}
+
 function isCloudMode() {
-  return Boolean(CLOUD_API_URL && CLOUD_API_URL.trim());
+  return Boolean(getApiUrl());
 }
 
 function isSlotBooked(boothId, slotId) {
@@ -138,10 +146,11 @@ const DB = {
 };
 
 async function syncPublicSlots(silent = true) {
-  if (!isCloudMode()) return;
+  const apiUrl = getApiUrl();
+  if (!apiUrl) return;
   try {
-    const sep = CLOUD_API_URL.includes("?") ? "&" : "?";
-    const res = await fetch(`${CLOUD_API_URL}${sep}action=slots&t=${Date.now()}`);
+    const sep = apiUrl.includes("?") ? "&" : "?";
+    const res = await fetch(`${apiUrl}${sep}action=slots&t=${Date.now()}`);
     const data = await res.json();
     if (data && data.ok && Array.isArray(data.booked)) {
       publicBookedSlots = data.booked;
@@ -153,7 +162,8 @@ async function syncPublicSlots(silent = true) {
 }
 
 async function cloudPost(payload) {
-  const res = await fetch(CLOUD_API_URL, {
+  const apiUrl = getApiUrl();
+  const res = await fetch(apiUrl, {
     method: "POST",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
     body: JSON.stringify(payload)

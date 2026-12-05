@@ -1,0 +1,12 @@
+{
+  "name": "theplatform-booking-2026",
+  "version": "1.0.0",
+  "description": "The Platform - Consultation Booking System with SQLite Database",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}
