@@ -5,7 +5,11 @@
  * SQL Database synchronization + Amman Timezone Recording
  */
 
-// ضع رابط Google Apps Script Web App هنا لتفعيل المزامنة السحابية بين جميع الأجهزة
+// إعدادات Supabase (تُفعّل المزامنة السحابية بين جميع الأجهزة)
+const SUPABASE_URL = "";
+const SUPABASE_ANON_KEY = "";
+
+// أو ضع رابط Google Apps Script Web App هنا كبديل
 const CLOUD_API_URL = "";
 
 const EXHIBITION_DATE = "12/12/2026";
@@ -115,6 +119,10 @@ const DB_KEY = "clinic_bookings_2026_v2";
 let bookings = [];
 let publicBookedSlots = [];
 
+function isSupabaseMode() {
+  return Boolean(SUPABASE_URL && SUPABASE_URL.trim() && SUPABASE_ANON_KEY && SUPABASE_ANON_KEY.trim());
+}
+
 function getApiUrl() {
   if (CLOUD_API_URL && CLOUD_API_URL.trim()) return CLOUD_API_URL.trim();
   if (window.location.protocol.startsWith("http") && !window.location.hostname.endsWith("github.io")) {
@@ -124,7 +132,7 @@ function getApiUrl() {
 }
 
 function isCloudMode() {
-  return Boolean(getApiUrl());
+  return isSupabaseMode() || Boolean(getApiUrl());
 }
 
 function isSlotBooked(boothId, slotId) {
@@ -145,10 +153,33 @@ const DB = {
   reset() { bookings = []; this.save(); }
 };
 
+async function supabaseRpc(fnName, params = {}) {
+  const base = SUPABASE_URL.trim().replace(/\/+$/, "");
+  const key = SUPABASE_ANON_KEY.trim();
+  const res = await fetch(`${base}/rest/v1/rpc/${fnName}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "apikey": key,
+      "Authorization": `Bearer ${key}`
+    },
+    body: JSON.stringify(params)
+  });
+  return res.json();
+}
+
 async function syncPublicSlots(silent = true) {
-  const apiUrl = getApiUrl();
-  if (!apiUrl) return;
   try {
+    if (isSupabaseMode()) {
+      const data = await supabaseRpc("get_booked_slots", {});
+      if (data && data.ok && Array.isArray(data.booked)) {
+        publicBookedSlots = data.booked;
+        renderAllBooths();
+      }
+      return;
+    }
+    const apiUrl = getApiUrl();
+    if (!apiUrl) return;
     const sep = apiUrl.includes("?") ? "&" : "?";
     const res = await fetch(`${apiUrl}${sep}action=slots&t=${Date.now()}`);
     const data = await res.json();
@@ -162,6 +193,35 @@ async function syncPublicSlots(silent = true) {
 }
 
 async function cloudPost(payload) {
+  if (isSupabaseMode()) {
+    if (payload.action === "book") {
+      return supabaseRpc("book_consultation", {
+        p_booth_id: payload.boothId,
+        p_slot_id: payload.slotId,
+        p_visitor_name: payload.visitorName,
+        p_phone: payload.phone
+      });
+    }
+    if (payload.action === "admin_list") {
+      return supabaseRpc("admin_get_bookings", {
+        p_email: payload.email,
+        p_password: payload.password
+      });
+    }
+    if (payload.action === "admin_delete") {
+      return supabaseRpc("admin_delete_booking", {
+        p_email: payload.email,
+        p_password: payload.password,
+        p_id: payload.id
+      });
+    }
+    if (payload.action === "admin_reset") {
+      return supabaseRpc("admin_reset_bookings", {
+        p_email: payload.email,
+        p_password: payload.password
+      });
+    }
+  }
   const apiUrl = getApiUrl();
   const res = await fetch(apiUrl, {
     method: "POST",
