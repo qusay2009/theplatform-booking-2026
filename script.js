@@ -783,6 +783,287 @@ async function confirmResetAll() {
   renderAdminTable();
 }
 
+// Export as Organized Styled Excel Workbook (.xlsx)
+async function exportDataToExcel() {
+  if (!isAdminAuthenticated) return;
+  if (!bookings.length) { alert("لا توجد حجوزات لتصديرها حالياً."); return; }
+
+  // Sort copy by Consultant then Slot order
+  const sorted = [...bookings].sort((a, b) => {
+    const ba = BOOTHS.findIndex(x => x.id === a.boothId);
+    const bb = BOOTHS.findIndex(x => x.id === b.boothId);
+    if (ba !== bb) return ba - bb;
+    return TIME_SLOTS.findIndex(x => x.id === a.slotId) - TIME_SLOTS.findIndex(x => x.id === b.slotId);
+  });
+
+  const exportTime = new Date().toLocaleString("ar-JO", { timeZone: "Asia/Amman" });
+  const dateSlug = new Date().toISOString().slice(0, 10);
+
+  if (typeof window.ExcelJS === "undefined") {
+    exportStyledExcelFallback(sorted, exportTime, dateSlug);
+    return;
+  }
+
+  try {
+    const wb = new window.ExcelJS.Workbook();
+    wb.creator = "The Platform – المنصة";
+    wb.created = new Date();
+
+    const thinBorder = {
+      top: { style: "thin", color: { argb: "FFD1D9E0" } },
+      left: { style: "thin", color: { argb: "FFD1D9E0" } },
+      bottom: { style: "thin", color: { argb: "FFD1D9E0" } },
+      right: { style: "thin", color: { argb: "FFD1D9E0" } }
+    };
+
+    const styleTitleBanner = (ws, lastColLetter, titleText, subText) => {
+      ws.mergeCells(`A1:${lastColLetter}1`);
+      const tCell = ws.getCell("A1");
+      tCell.value = titleText;
+      tCell.font = { name: "Cairo", size: 14, bold: true, color: { argb: "FFFFFFFF" } };
+      tCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF2C3E50" } };
+      tCell.alignment = { horizontal: "center", vertical: "middle" };
+      ws.getRow(1).height = 34;
+
+      ws.mergeCells(`A2:${lastColLetter}2`);
+      const sCell = ws.getCell("A2");
+      sCell.value = subText;
+      sCell.font = { name: "Cairo", size: 10, bold: true, color: { argb: "FF1B4F72" } };
+      sCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFEBF5FB" } };
+      sCell.alignment = { horizontal: "center", vertical: "middle" };
+      ws.getRow(2).height = 22;
+    };
+
+    // =========================================================
+    // Sheet 1: الجدول الشامل (مصفوفة الأوقات والمستشارين)
+    // =========================================================
+    const wsMatrix = wb.addWorksheet("الجدول الشامل", {
+      views: [{ rightToLeft: true, state: "frozen", ySplit: 3 }]
+    });
+
+    styleTitleBanner(
+      wsMatrix, "F",
+      "The Platform – المنصة | الجدول الشامل لمواعيد الاستشارات (12/12/2026)",
+      `توقيت عمّان • تاريخ التصدير: ${exportTime} • إجمالي الحجوزات: ${sorted.length}`
+    );
+
+    const matrixHeaders = ["الوقت", ...BOOTHS.map(b => b.name)];
+    const mHeaderRow = wsMatrix.addRow(matrixHeaders);
+    mHeaderRow.height = 28;
+    mHeaderRow.eachCell((cell) => {
+      cell.font = { name: "Cairo", size: 11, bold: true, color: { argb: "FFFFFFFF" } };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF2980B9" } };
+      cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+      cell.border = thinBorder;
+    });
+
+    const bookingLookup = {};
+    sorted.forEach(b => { bookingLookup[`${b.boothId}_${b.slotId}`] = b; });
+
+    TIME_SLOTS.forEach((slot, idx) => {
+      const timeLabel = `${slot.start} – ${slot.end} (${slot.period})`;
+      const rowValues = [timeLabel];
+      BOOTHS.forEach(b => {
+        const hit = bookingLookup[`${b.id}_${slot.id}`];
+        rowValues.push(hit ? `${hit.visitorName}\n${hit.phone}` : "—");
+      });
+      const r = wsMatrix.addRow(rowValues);
+      r.height = 34;
+
+      r.eachCell((cell, colNum) => {
+        cell.border = thinBorder;
+        if (colNum === 1) {
+          cell.font = { name: "Cairo", size: 10, bold: true, color: { argb: "FF1E293B" } };
+          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF1F5F9" } };
+          cell.alignment = { horizontal: "center", vertical: "middle" };
+        } else {
+          const booth = BOOTHS[colNum - 2];
+          const hit = bookingLookup[`${booth.id}_${slot.id}`];
+          if (hit) {
+            cell.font = { name: "Cairo", size: 10, bold: true, color: { argb: "FF0E6251" } };
+            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE8F8F5" } };
+            cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+          } else {
+            cell.font = { name: "Cairo", size: 10, color: { argb: "FF94A3B8" } };
+            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: idx % 2 === 0 ? "FFFFFFFF" : "FFFAFBFC" } };
+            cell.alignment = { horizontal: "center", vertical: "middle" };
+          }
+        }
+      });
+    });
+
+    const totalRowValues = ["الإجمالي", ...BOOTHS.map(b => sorted.filter(x => x.boothId === b.id).length)];
+    const mTotalRow = wsMatrix.addRow(totalRowValues);
+    mTotalRow.height = 26;
+    mTotalRow.eachCell((cell) => {
+      cell.font = { name: "Cairo", size: 11, bold: true, color: { argb: "FF2C3E50" } };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFEF5E7" } };
+      cell.alignment = { horizontal: "center", vertical: "middle" };
+      cell.border = thinBorder;
+    });
+
+    wsMatrix.columns = [
+      { width: 24 },
+      { width: 24 },
+      { width: 24 },
+      { width: 24 },
+      { width: 24 },
+      { width: 24 }
+    ];
+
+    // =========================================================
+    // Sheet 2: سجل الحجوزات التفصيلي
+    // =========================================================
+    const wsList = wb.addWorksheet("سجل الحجوزات التفصيلي", {
+      views: [{ rightToLeft: true, state: "frozen", ySplit: 3 }]
+    });
+
+    styleTitleBanner(
+      wsList, "I",
+      "The Platform – المنصة | السجل التفصيلي لحجوزات الاستشارات",
+      `تاريخ الحدث: 12/12/2026 • تاريخ التصدير: ${exportTime} • العدد: ${sorted.length}`
+    );
+
+    const listHeaders = ["#", "المستشار", "الموعد (من - إلى)", "الفترة", "اسم الزائر", "رقم الهاتف", "تاريخ الحدث", "توقيت التسجيل الفعلي", "رقم الحجز"];
+    const lHeaderRow = wsList.addRow(listHeaders);
+    lHeaderRow.height = 28;
+    lHeaderRow.eachCell((cell) => {
+      cell.font = { name: "Cairo", size: 11, bold: true, color: { argb: "FFFFFFFF" } };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF2980B9" } };
+      cell.alignment = { horizontal: "center", vertical: "middle" };
+      cell.border = thinBorder;
+    });
+
+    wsList.autoFilter = "A3:I3";
+
+    sorted.forEach((b, i) => {
+      const sFrom = b.startTime || (b.slotTime ? b.slotTime.split("–")[0].trim() : "");
+      const sTo = b.endTime || (b.slotTime ? b.slotTime.split("–")[1].trim() : "");
+      const sRange = b.slotRange || `من ${sFrom} إلى ${sTo}`;
+      const row = wsList.addRow([
+        i + 1,
+        b.boothName,
+        sRange,
+        b.period || "-",
+        b.visitorName,
+        String(b.phone || ""),
+        b.date || EXHIBITION_DATE,
+        b.registeredAt || b.createdAt || "-",
+        b.id
+      ]);
+      row.height = 24;
+      const rowFill = i % 2 === 0 ? "FFFFFFFF" : "FFF8FAFC";
+      row.eachCell((cell, colNum) => {
+        cell.font = { name: "Cairo", size: 10, bold: (colNum === 2 || colNum === 5), color: { argb: "FF1E293B" } };
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: rowFill } };
+        cell.alignment = { horizontal: "center", vertical: "middle" };
+        cell.border = thinBorder;
+        if (colNum === 6) {
+          cell.numFmt = "@";
+        }
+      });
+    });
+
+    wsList.columns = [
+      { width: 7 },
+      { width: 22 },
+      { width: 22 },
+      { width: 12 },
+      { width: 24 },
+      { width: 18 },
+      { width: 14 },
+      { width: 26 },
+      { width: 24 }
+    ];
+
+    // =========================================================
+    // Sheet 3: ملخص الإحصائيات
+    // =========================================================
+    const wsStats = wb.addWorksheet("ملخص الإحصائيات", {
+      views: [{ rightToLeft: true }]
+    });
+
+    styleTitleBanner(
+      wsStats, "E",
+      "The Platform – المنصة | إحصائيات الحجز للمستشارين",
+      `إجمالي المواعيد المتاحة لكل مستشار: ${TOTAL_BOOKABLE} موعداً`
+    );
+
+    const sHeaderRow = wsStats.addRow(["#", "المستشار", "المحجوز", "المتاح", "نسبة الإشغال"]);
+    sHeaderRow.height = 28;
+    sHeaderRow.eachCell((cell) => {
+      cell.font = { name: "Cairo", size: 11, bold: true, color: { argb: "FFFFFFFF" } };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF2C3E50" } };
+      cell.alignment = { horizontal: "center", vertical: "middle" };
+      cell.border = thinBorder;
+    });
+
+    BOOTHS.forEach((b, idx) => {
+      const bookedCount = sorted.filter(x => x.boothId === b.id).length;
+      const availCount = TOTAL_BOOKABLE - bookedCount;
+      const pct = Math.round((bookedCount / TOTAL_BOOKABLE) * 100) + "%";
+      const r = wsStats.addRow([idx + 1, b.name, bookedCount, availCount, pct]);
+      r.height = 24;
+      r.eachCell((cell) => {
+        cell.font = { name: "Cairo", size: 10, bold: true, color: { argb: "FF1E293B" } };
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: idx % 2 === 0 ? "FFFFFFFF" : "FFF8FAFC" } };
+        cell.alignment = { horizontal: "center", vertical: "middle" };
+        cell.border = thinBorder;
+      });
+    });
+
+    const totalAll = BOOTHS.length * TOTAL_BOOKABLE;
+    const grandRow = wsStats.addRow([
+      "",
+      "المجموع الكلي",
+      sorted.length,
+      totalAll - sorted.length,
+      Math.round((sorted.length / totalAll) * 100) + "%"
+    ]);
+    grandRow.height = 26;
+    grandRow.eachCell((cell) => {
+      cell.font = { name: "Cairo", size: 11, bold: true, color: { argb: "FF1B4F72" } };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFEBF5FB" } };
+      cell.alignment = { horizontal: "center", vertical: "middle" };
+      cell.border = thinBorder;
+    });
+
+    wsStats.columns = [
+      { width: 8 },
+      { width: 24 },
+      { width: 14 },
+      { width: 14 },
+      { width: 16 }
+    ];
+
+    const buffer = await wb.xlsx.writeBuffer();
+    const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `حجوزات_الاستشارات_2026_${dateSlug}.xlsx`;
+    link.click();
+  } catch (err) {
+    console.error("ExcelJS export failed, using fallback:", err);
+    exportStyledExcelFallback(sorted, exportTime, dateSlug);
+  }
+}
+
+function exportStyledExcelFallback(sorted, exportTime, dateSlug) {
+  const esc = s => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  let html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" dir="rtl"><head><meta charset="UTF-8"><style>table{border-collapse:collapse;font-family:Arial,sans-serif}th{background:#2980b9;color:#fff;font-weight:bold;padding:8px;border:1px solid #cbd5e1}td{padding:7px;border:1px solid #cbd5e1;text-align:center}</style></head><body>`;
+  html += `<h3>سجل حجوزات الاستشارات — 12/12/2026 (${esc(exportTime)})</h3><table><tr><th>#</th><th>المستشار</th><th>الموعد</th><th>الفترة</th><th>اسم الزائر</th><th>رقم الهاتف</th><th>توقيت التسجيل</th></tr>`;
+  sorted.forEach((b, i) => {
+    const sRange = b.slotRange || b.slotTime;
+    html += `<tr><td>${i + 1}</td><td>${esc(b.boothName)}</td><td>${esc(sRange)}</td><td>${esc(b.period)}</td><td>${esc(b.visitorName)}</td><td style="mso-number-format:'\\@'">${esc(b.phone)}</td><td>${esc(b.registeredAt || "-")}</td></tr>`;
+  });
+  html += `</table></body></html>`;
+  const blob = new Blob(["\uFEFF" + html], { type: "application/vnd.ms-excel;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `حجوزات_الاستشارات_2026_${dateSlug}.xls`;
+  a.click();
+}
+
 // Export as Real SQL Dump
 function exportDataToSQL() {
   if (!isAdminAuthenticated) return;
