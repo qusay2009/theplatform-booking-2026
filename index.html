@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
   <!-- Decorative Brand Shapes -->
@@ -197,8 +197,12 @@
       <div class="modal-body">
         <form onsubmit="handleAdminAuth(event)">
           <div class="field">
-            <label>كلمة المرور:</label>
-            <input type="password" id="adminPasswordInput" required placeholder="أدخل كلمة المرور" autofocus>
+            <label for="adminEmailInput">البريد الإلكتروني:</label>
+            <input type="email" id="adminEmailInput" required placeholder="أدخل البريد الإلكتروني" dir="ltr" autocomplete="email" autofocus>
+          </div>
+          <div class="field">
+            <label for="adminPasswordInput">كلمة المرور:</label>
+            <input type="password" id="adminPasswordInput" required placeholder="أدخل كلمة المرور" autocomplete="current-password">
           </div>
           <div class="modal-btns">
             <button type="submit" class="tp-btn tp-btn-primary">دخول</button>
@@ -219,6 +223,6 @@
     </div>
   </footer>
 
-  <script src="script.js?v=5"></script>
+  <script src="script.js?v=6"></script>
 </body>
 </html>

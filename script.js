@@ -6,7 +6,60 @@
  */
 
 const EXHIBITION_DATE = "12/12/2026";
-const ADMIN_PASSWORD = "Qwaesrdtf2000";
+const ADMIN_EMAIL_HASH = "40d1694ef76496ccb3e806a10244af08d74008bb47b4963fcd30095a62ef0d09";
+const ADMIN_PASS_HASH  = "7b227299368fe1fced1b2c5da9cabc7cd024913c75c07bfbecf5a561ed5743fc";
+let isAdminAuthenticated = false;
+
+// Pure-JS SHA-256 helper (works over HTTPS and local file://)
+function sha256Hex(ascii) {
+  function rightRotate(value, amount) { return (value >>> amount) | (value << (32 - amount)); }
+  const maxWord = Math.pow(2, 32);
+  let i, j, result = "";
+  const words = [];
+  const bytes = unescape(encodeURIComponent(ascii));
+  const asciiBitLength = bytes.length * 8;
+  const hash = [];
+  const k = [];
+  let primeCounter = 0;
+  const isComposite = {};
+  for (let candidate = 2; primeCounter < 64; candidate++) {
+    if (!isComposite[candidate]) {
+      for (i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+      hash[primeCounter] = (Math.pow(candidate, 0.5) * maxWord) | 0;
+      k[primeCounter++] = (Math.pow(candidate, 1 / 3) * maxWord) | 0;
+    }
+  }
+  let msg = bytes + "\x80";
+  while ((msg.length % 64) - 56) msg += "\x00";
+  for (i = 0; i < msg.length; i++) {
+    j = msg.charCodeAt(i);
+    if (j >> 8) return "";
+    words[i >> 2] |= j << (((3 - i) % 4) * 8);
+  }
+  words[words.length] = (asciiBitLength / maxWord) | 0;
+  words[words.length] = asciiBitLength;
+  for (j = 0; j < words.length;) {
+    const w = words.slice(j, j += 16);
+    const oldHash = hash.slice(0);
+    for (i = 0; i < 64; i++) {
+      const w15 = w[i - 15], w2 = w[i - 2];
+      const a = hash[0], e = hash[4];
+      const temp1 = hash[7] + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) + ((e & hash[5]) ^ ((~e) & hash[6])) + k[i] + (w[i] = (i < 16) ? w[i] : (w[i - 16] + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) | 0);
+      const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+      hash.unshift((temp1 + temp2) | 0);
+      hash[4] = (hash[4] + temp1) | 0;
+      hash.pop();
+    }
+    for (i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+  }
+  for (i = 0; i < 8; i++) {
+    for (j = 3; j + 1; j--) {
+      const b = (hash[i] >> (j * 8)) & 255;
+      result += ((b < 16) ? 0 : "") + b.toString(16);
+    }
+  }
+  return result;
+}
 
 // The 5 Consultants in exact order
 const BOOTHS = [
@@ -437,22 +490,29 @@ function selectService(which) {
 // Admin
 function openAdminModal() {
   document.getElementById("adminLoginModal").classList.remove("hidden");
+  document.getElementById("adminEmailInput").value = "";
   document.getElementById("adminPasswordInput").value = "";
-  document.getElementById("adminPasswordInput").focus();
+  document.getElementById("adminEmailInput").focus();
 }
 function closeAdminLoginModal() { document.getElementById("adminLoginModal").classList.add("hidden"); }
 
 function handleAdminAuth(e) {
   e.preventDefault();
-  if (document.getElementById("adminPasswordInput").value === ADMIN_PASSWORD) {
+  const email = document.getElementById("adminEmailInput").value.trim().toLowerCase();
+  const pass = document.getElementById("adminPasswordInput").value;
+  if (sha256Hex(email) === ADMIN_EMAIL_HASH && sha256Hex(pass) === ADMIN_PASS_HASH) {
+    isAdminAuthenticated = true;
     closeAdminLoginModal();
     document.getElementById("publicView").classList.add("hidden");
     document.getElementById("adminView").classList.remove("hidden");
     populateFilter(); renderAdminTable();
-  } else { alert("كلمة المرور غير صحيحة."); }
+  } else {
+    alert("البريد الإلكتروني أو كلمة المرور غير صحيحة.");
+  }
 }
 
 function closeAdminView() {
+  isAdminAuthenticated = false;
   document.getElementById("adminView").classList.add("hidden");
   document.getElementById("publicView").classList.remove("hidden");
   renderAllBooths();
@@ -465,6 +525,7 @@ function populateFilter() {
 }
 
 function renderAdminTable() {
+  if (!isAdminAuthenticated) return;
   const tbody = document.getElementById("adminTableBody");
   const f = document.getElementById("adminBoothFilter").value;
   const q = document.getElementById("adminSearchInput").value.trim().toLowerCase();
@@ -511,6 +572,7 @@ function renderAdminTable() {
 }
 
 function adminDel(id) {
+  if (!isAdminAuthenticated) return;
   const b = bookings.find(x=>x.id===id);
   if (b && confirm(`إلغاء حجز ${b.visitorName} (${b.boothName} - ${b.slotRange || b.slotTime})؟`)) { 
     DB.remove(id); 
@@ -519,6 +581,7 @@ function adminDel(id) {
 }
 
 function confirmResetAll() {
+  if (!isAdminAuthenticated) return;
   if (confirm("هل أنت متأكد من تفريغ جميع الحجوزات بالكامل؟ لا يمكن التراجع عن هذه الخطوة.")) { 
     DB.reset(); 
     renderAdminTable(); 
@@ -527,6 +590,7 @@ function confirmResetAll() {
 
 // Export as Real SQL Dump
 function exportDataToSQL() {
+  if (!isAdminAuthenticated) return;
   if (!bookings.length) { alert("لا توجد حجوزات لتصديرها."); return; }
   let sql = "-- ============================================================\n";
   sql += `-- The Platform - تفريغ بيانات حجوزات الاستشارات (SQL Database Dump)\n`;
@@ -559,6 +623,7 @@ function exportDataToSQL() {
 
 // Export as CSV
 function exportDataToCSV() {
+  if (!isAdminAuthenticated) return;
   if (!bookings.length) { alert("لا توجد حجوزات."); return; }
   let csv = "\uFEFF" + "رقم الحجز,المستشار,الموعد (من - إلى),اسم الزائر,رقم الهاتف,التاريخ,توقيت التسجيل الفعلي\n";
   bookings.forEach(b => {
