@@ -276,7 +276,7 @@ BEGIN
   IF NOT public._verify_booking_admin(p_email, p_password) THEN
     RETURN jsonb_build_object('ok', false, 'errorCode', 'UNAUTHORIZED');
   END IF;
-  DELETE FROM public.consultation_bookings;
+  DELETE FROM public.consultation_bookings WHERE id IS NOT NULL;
   RETURN jsonb_build_object('ok', true);
 END;
 $$;

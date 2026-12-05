@@ -6,8 +6,8 @@
  */
 
 // إعدادات Supabase (تُفعّل المزامنة السحابية بين جميع الأجهزة)
-const SUPABASE_URL = "";
-const SUPABASE_ANON_KEY = "";
+const SUPABASE_URL = "https://egvsmivbbouhbcepvxaw.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVndnNtaXZiYm91aGJjZXB2eGF3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1MDE3MTMsImV4cCI6MjExMjA3NzcxM30.xGbdCB-Ck6aNcza63KTCp3k08juKSWiAiNlv2bXr6JI";
 
 // أو ضع رابط Google Apps Script Web App هنا كبديل
 const CLOUD_API_URL = "";
